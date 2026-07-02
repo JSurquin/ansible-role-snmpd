@@ -1,0 +1,9 @@
+---
+- name: restart snmpd
+  ansible.builtin.shell: |
+    pkill snmpd || true
+    sleep 1
+    /usr/sbin/snmpd -f -Lo &
+  args:
+    executable: /bin/bash
+  changed_when: true

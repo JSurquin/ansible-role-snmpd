@@ -1,0 +1,18 @@
+---
+# Default variables for the snmpd role (Net-SNMP agent)
+
+snmp_community: "public"
+snmp_location: "Unknown"
+snmp_contact: "root@localhost"
+snmp_agent_address: "udp:161,udp6:[::]:161"
+
+snmp_packages:
+  - snmpd
+  - snmp
+  - snmp-mibs-downloader
+
+snmp_service_state: started
+snmp_service_enabled: true
+
+# Restrict SNMP access in lab (adjust for production!)
+snmp_rocommunity_network: "default"

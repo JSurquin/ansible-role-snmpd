@@ -1,0 +1,20 @@
+# Net-SNMP agent configuration — generated from Jinja2 variables
+# WARNING: snmp_community is for lab use only. Use SNMPv3 + Vault in production.
+
+agentAddress {{ snmp_agent_address }}
+
+sysLocation {{ snmp_location }}
+sysContact {{ snmp_contact }}
+
+# Read-only community (lab)
+rocommunity {{ snmp_community }} {{ snmp_rocommunity_network }}
+
+# Include default monitoring data
+includeAllDisks 10%
+master agentx
+
+# Process monitoring (optional lab extension)
+# proc sshd
+
+# Extend with custom OIDs as needed:
+# extend test1 /bin/echo Hello from {{ inventory_hostname }}

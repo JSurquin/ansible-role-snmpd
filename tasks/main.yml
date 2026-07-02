@@ -1,0 +1,74 @@
+---
+- name: Enable multiverse repository for SNMP MIBs
+  ansible.builtin.shell: |
+    if ! grep -q 'multiverse' /etc/apt/sources.list 2>/dev/null; then
+      apt-get install -y software-properties-common
+      add-apt-repository -y multiverse
+    fi
+  args:
+    executable: /bin/bash
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+  changed_when: false
+  tags: [packages]
+
+- name: Install Net-SNMP packages
+  ansible.builtin.apt:
+    name: "{{ snmp_packages }}"
+    state: present
+    update_cache: true
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+  tags: [packages]
+
+- name: Enable MIB loading
+  ansible.builtin.lineinfile:
+    path: /etc/snmp/snmp.conf
+    regexp: '^mibs\s*:'
+    line: "# mibs :"
+    create: true
+    mode: "0644"
+  tags: [config]
+
+- name: Deploy snmpd configuration from template
+  ansible.builtin.template:
+    src: snmpd.conf.j2
+    dest: /etc/snmp/snmpd.conf
+    owner: root
+    group: root
+    mode: "0640"
+  notify: restart snmpd
+  tags: [config]
+
+- name: Flush handlers to restart snmpd if config changed
+  ansible.builtin.meta: flush_handlers
+  tags: [config, service]
+
+- name: Ensure snmpd is running (Docker lab without systemd)
+  ansible.builtin.shell: |
+    if ! pgrep -x snmpd > /dev/null; then
+      /usr/sbin/snmpd -f -Lo &
+      sleep 1
+    fi
+  args:
+    executable: /bin/bash
+  when: snmp_service_state == "started"
+  changed_when: false
+  tags: [service]
+
+- name: Verify SNMP responds locally
+  ansible.builtin.command: snmpwalk -v2c -c {{ snmp_community }} localhost sysDescr.0
+  register: snmp_verify
+  changed_when: false
+  tags: [verify]
+
+- name: Verify SNMP uptime OID
+  ansible.builtin.command: snmpwalk -v2c -c {{ snmp_community }} localhost sysUpTime.0
+  register: snmp_uptime
+  changed_when: false
+  tags: [verify]
+
+- name: Display SNMP verification result
+  ansible.builtin.debug:
+    msg: "✅ snmpd ready on {{ inventory_hostname }} — community '{{ snmp_community }}' (lab only, change in production)"
+  tags: [verify]
